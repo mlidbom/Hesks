@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Hesks._private.Windows.Jobs;
 using Hesks._private.Windows.Processes;
 
@@ -15,6 +16,13 @@ sealed record ProgramState(long TrackingJob, long? LifetimeJob)
    {
       using var job = GetTrackingJob(holderHandles);
       return !job.HasRunningProcesses;
+   }
+
+   ///<summary>Whether <paramref name="process"/> is the program itself, or was started by it.</summary>
+   public bool Contains(Process process, ProcessHandleTable holderHandles)
+   {
+      using var job = GetTrackingJob(holderHandles);
+      return job.Contains(process);
    }
 
    public void DiscardTrackingJob(ProcessHandleTable holderHandles, ObsoleteHandles obsoleteHandles) => obsoleteHandles.Add(holderHandles, TrackingJob);

@@ -51,17 +51,11 @@ public abstract class HeskSpecification : IDisposable
       return (borrower, hesk, FindProcess(hesk.ProgramId));
    }
 
-   protected static bool IsBorrowed(string heskName)
+   ///<summary>The <see cref="IHesk.Name"/> of the borrowed hesk that the program is on. Throws if it is on none.</summary>
+   protected static string GetHeskName(Process program)
    {
-      try
-      {
-         IHesk.Open(heskName).Dispose();
-         return true;
-      }
-      catch(HeskNotBorrowedException)
-      {
-         return false;
-      }
+      using var hesk = IHesk.Open(program);
+      return hesk.Name;
    }
 
    public void Dispose()

@@ -26,7 +26,7 @@ public class When_a_program_that_other_code_started_is_added_to_a_hesk : HeskSpe
    [XF] public void the_hesk_stays_borrowed_until_it_ends()
    {
       _hesk.Dispose();
-      IsBorrowed(_hesk.Name).Must().BeTrue();
+      GetHeskName(_program).Must().Be(_hesk.Name);
    }
 
    [XF] public void adding_one_that_has_ended_does_nothing()

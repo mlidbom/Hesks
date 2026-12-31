@@ -56,6 +56,11 @@ sealed partial class Job
       [LibraryImport("kernel32.dll", SetLastError = true)]
       [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
       [return: MarshalAs(UnmanagedType.Bool)]
+      internal static partial bool IsProcessInJob(SafeProcessHandle process, SafeJobHandle job, [MarshalAs(UnmanagedType.Bool)] out bool isInJob);
+
+      [LibraryImport("kernel32.dll", SetLastError = true)]
+      [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+      [return: MarshalAs(UnmanagedType.Bool)]
       internal static partial bool AssignProcessToJobObject(SafeJobHandle job, SafeProcessHandle process);
 
       [LibraryImport("kernel32.dll", SetLastError = true)]

@@ -38,14 +38,21 @@ sealed class HeskPool
       });
    }
 
-   public OpenedHesk Open(string name)
+   public OpenedHesk Open(Process program)
    {
-      ArgumentException.ThrowIfNullOrEmpty(name);
-      return _state.Read(it =>
+      ArgumentNullException.ThrowIfNull(program);
+      try
       {
-         var borrowing = it.GetBorrowing(name);
-         return new OpenedHesk(this, Desktop.Open(name), borrowing);
-      });
+         return _state.Read(it =>
+         {
+            var borrowing = it.GetBorrowing(program);
+            return new OpenedHesk(this, Desktop.Open(borrowing.HeskName), borrowing);
+         });
+      }
+      catch(InvalidOperationException) when(program.HasExited) // Process.SafeHandle throws it if the program exited before the handle was opened.
+      {
+         throw HeskNotBorrowedException.ForProgram(program);
+      }
    }
 
    ///<summary>Adds the program that <paramref name="startInJobs"/> puts in the jobs that it is called with to the borrowing.</summary>

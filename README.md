@@ -43,14 +43,17 @@ You choose when you borrow the hesk what happens to the programs on it when you 
 
 ## Using a hesk from several processes
 
-`IHesk.Name` is the name of the desktop in Windows, such as `Hesks.1`. While the hesk is borrowed, another process can open it by that name:
+A process can open the hesk that a certain program is on, such as when an earlier command started the program:
 
 ```csharp
-using var hesk = IHesk.Open("Hesks.1");
+using var program = Process.GetProcessById(storedProcessId); // Check its StartTime too: Windows reuses process ids.
+using var hesk = IHesk.Open(program);
 hesk.EndAllPrograms();
 ```
 
-The next borrower gets the same desktop with the same name. So check that your own program still runs before you open a hesk by a name that you have stored.
+It throws a `HeskNotBorrowedException` if the program has exited, or isn't on a hesk.
+
+`IHesk.Name` is the name of the desktop in Windows, such as `Hesks.1`, by which other tools can find the desktop. Don't use it to recognize your hesk later: the next borrower gets the same desktop with the same name.
 
 ## Starting programs with your own code
 

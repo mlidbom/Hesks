@@ -21,11 +21,14 @@ public interface IHesk : IDisposable
    ///<param name="programLifetime">What happens to the programs on it when this process is done with it.</param>
    public static IHesk Borrow(ProgramLifetime programLifetime) => HeskPool.Current.Borrow(programLifetime);
 
-   ///<summary>Opens a hesk that is borrowed already, such as by an earlier command that started a program on it.</summary>
-   ///<remarks>Disposing the <see cref="IHesk"/> that this returns neither ends programs nor releases the hesk.</remarks>
-   ///<param name="name">The <see cref="Name"/> of the hesk.</param>
-   ///<exception cref="HeskNotBorrowedException">Nobody has borrowed a hesk with that name.</exception>
-   public static IHesk Open(string name) => HeskPool.Current.Open(name);
+   ///<summary>Opens the borrowed hesk that <paramref name="program"/> is on, such as when an earlier command borrowed the hesk and started the program.</summary>
+   ///<remarks>
+   ///<para>Disposing the <see cref="IHesk"/> that this returns neither ends programs nor releases the hesk.</para>
+   ///<para>The program can exit at any time, also during this call. When the call throws, <see cref="Process.HasExited"/> tells whether it has.</para>
+   ///</remarks>
+   ///<param name="program">A program that was started with <see cref="Start"/> or added with <see cref="Add"/>, or one that such a program has started.</param>
+   ///<exception cref="HeskNotBorrowedException">The program has exited, or it isn't on a borrowed hesk, or the process that holds hesks open was ended.</exception>
+   public static IHesk Open(Process program) => HeskPool.Current.Open(program);
 
    ///<summary>The name of the desktop in Windows, such as <c>Hesks.1</c>. Other tools can find the desktop by it.</summary>
    ///<remarks>The next borrower gets the same desktop, with the same name.</remarks>

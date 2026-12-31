@@ -35,7 +35,7 @@ public class When_the_borrower_is_done_with_a_hesk : HeskSpecification
          }
 
          [XF] public void they_still_run() => _program.HasExited.Must().BeFalse();
-         [XF] public void it_stays_borrowed() => IsBorrowed(_hesk.Name).Must().BeTrue();
+         [XF] public void it_stays_borrowed() => GetHeskName(_program).Must().Be(_hesk.Name);
          [XF] public void the_next_borrower_gets_another_one() => Borrow().Name.Must().NotBe(_hesk.Name);
       }
    }
@@ -68,7 +68,7 @@ public class When_the_borrower_is_done_with_a_hesk : HeskSpecification
          }
 
          [XF] public void they_still_run() => _program.HasExited.Must().BeFalse();
-         [XF] public void it_stays_borrowed() => IsBorrowed(_hesk.Name).Must().BeTrue();
+         [XF] public void it_stays_borrowed() => GetHeskName(_program).Must().Be(_hesk.Name);
          [XF] public void its_desktop_still_exists_once_they_have_ended()
          {
             _program.Kill();

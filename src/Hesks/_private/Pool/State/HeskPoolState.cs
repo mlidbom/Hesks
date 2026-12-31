@@ -20,10 +20,12 @@ sealed class HeskPoolState
       return CreateReference(hesk.Name, hesk.Borrow(programLifetime, holderHandles, obsoleteHandles));
    }
 
-   public BorrowingReference GetBorrowing(string heskName) =>
-      FindHolderHandles() is {} holderHandles && Hesks.SingleOrDefault(it => it.Name == heskName)?.FindOngoingBorrowing(holderHandles) is {} borrowing
-         ? CreateReference(heskName, borrowing)
-         : throw HeskNotBorrowedException.ForReleasedHesk(heskName);
+   public BorrowingReference GetBorrowing(Process program) =>
+      FindHolderHandles() is {} holderHandles
+      && Hesks.FirstOrDefault(it => it.Borrowing?.HasProgram(program, holderHandles) is true) is { Borrowing: {} borrowing } hesk
+      && !program.HasExited // Checked last, because it can exit at any time.
+         ? CreateReference(hesk.Name, borrowing)
+         : throw HeskNotBorrowedException.ForProgram(program);
 
    public Process AddProgram(BorrowingReference reference, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
    {

@@ -45,6 +45,8 @@ sealed class BorrowingState
       }
    }
 
+   public bool HasProgram(Process program, ProcessHandleTable holderHandles) => Programs.Any(it => it.Contains(program, holderHandles));
+
    public IReadOnlyList<Job> GetTrackingJobs(ProcessHandleTable holderHandles) => [.. Programs.Select(it => it.GetTrackingJob(holderHandles))];
 
    ///<summary>Records that the borrower is done with the hesk. The borrowing ends once its programs have ended too.</summary>

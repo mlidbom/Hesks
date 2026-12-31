@@ -46,6 +46,9 @@ sealed partial class Job : IDisposable
       }
    }
 
+   public bool Contains(Process process) =>
+      Native.IsProcessInJob(process.SafeHandle, Handle, out var isInJob) ? isInJob : throw new Win32Exception($"Could not read whether the process {process.Id} is in a job.");
+
    public void AssignUnlessExited(Process process)
    {
       if(Native.AssignProcessToJobObject(Handle, process.SafeHandle)) return;

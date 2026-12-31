@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
    <PropertyGroup>
-      <Version>0.1.0-alpha</Version>
+      <Version>0.2.0-alpha</Version>
       <Description>Lends your program a hesk, a hidden desktop of Windows, to start other programs on. Their windows neither cover the user's nor take the focus. Hesks are reused, and released automatically once the programs on them have ended.</Description>
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
       <Authors>Lidbom Solutions AB</Authors>
