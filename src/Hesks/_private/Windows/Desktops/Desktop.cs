@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Windows.Desktops;
 
 ///<summary>A desktop of the window station that this process runs in.</summary>
 sealed partial class Desktop : IDisposable

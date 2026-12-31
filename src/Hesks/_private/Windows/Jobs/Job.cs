@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Windows.Jobs;
 
 ///<summary>A job object of Windows: processes, and all that they start.</summary>
 sealed partial class Job : IDisposable

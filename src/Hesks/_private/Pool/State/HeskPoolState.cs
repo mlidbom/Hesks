@@ -1,7 +1,9 @@
 using System.Diagnostics;
-using Hesks._private.Windows;
+using Hesks._private.Windows.Desktops;
+using Hesks._private.Windows.Jobs;
+using Hesks._private.Windows.Processes;
 
-namespace Hesks._private.PoolState;
+namespace Hesks._private.Pool.State;
 
 ///<summary>What the processes that share a <see cref="HeskPool"/> know about its hesks. Stored as JSON.</summary>
 sealed class HeskPoolState
@@ -28,7 +30,7 @@ sealed class HeskPoolState
    {
       var borrowing = GetBorrowing(heskName);
       if(borrowing.Id != borrowingId) throw new HeskNotBorrowedException(heskName);
-      return borrowing.AddProgram(new ProcessHandles(Holder!), obsoleteHandles, startInJobs);
+      return borrowing.AddProgram(new ProcessHandleTable(Holder!), obsoleteHandles, startInJobs);
    }
 
    public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) =>
@@ -38,7 +40,7 @@ sealed class HeskPoolState
 
    BorrowingState? FindBorrowing(Guid id) => Hesks.Select(it => it.Borrowing).SingleOrDefault(it => it?.Id == id);
 
-   HeskState CreateHesk(string poolName, ProcessHandles holder)
+   HeskState CreateHesk(string poolName, ProcessHandleTable holder)
    {
       var hesk = new HeskState { Name = GetUnusedDesktopName(poolName) };
       using var desktop = Desktop.Create(hesk.Name);
@@ -50,13 +52,13 @@ sealed class HeskPoolState
    // A desktop can exist without being in Hesks: programs can still run on it after its holder was ended.
    static string GetUnusedDesktopName(string poolName) => Enumerable.Range(1, int.MaxValue).Select(it => $"{poolName}.{it}").First(it => !Desktop.Exists(it));
 
-   ProcessHandles? FindRunningHolder() => Holder is { IsRunning: true } ? new ProcessHandles(Holder) : null;
+   ProcessHandleTable? FindRunningHolder() => Holder is { IsRunning: true } ? new ProcessHandleTable(Holder) : null;
 
-   ProcessHandles GetOrStartHolder()
+   ProcessHandleTable GetOrStartHolder()
    {
       if(FindRunningHolder() is {} running) return running;
       Hesks.Clear();
       Holder = HandleHolder.Start();
-      return new ProcessHandles(Holder);
+      return new ProcessHandleTable(Holder);
    }
 }

@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
-using Hesks._private;
+using Hesks._private.Pool;
 
 namespace Hesks;
 

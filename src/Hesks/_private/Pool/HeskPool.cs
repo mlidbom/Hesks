@@ -1,10 +1,11 @@
 using System.Diagnostics;
 using Compze.Threading;
 using Compze.Threading.Interprocess.ResourceAccess;
-using Hesks._private.PoolState;
-using Hesks._private.Windows;
+using Hesks._private.Pool.State;
+using Hesks._private.Windows.Desktops;
+using Hesks._private.Windows.Jobs;
 
-namespace Hesks._private;
+namespace Hesks._private.Pool;
 
 ///<summary>The hesks that the programs in this logon session share.</summary>
 sealed class HeskPool

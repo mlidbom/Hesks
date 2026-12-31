@@ -1,9 +1,10 @@
 using System.Globalization;
 using System.Management;
+using Hesks._private.Windows.Processes;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Pool;
 
-///<summary>A process that does nothing but hold the handles that <see cref="ProcessHandles.Add"/> gives it, until the user signs out.</summary>
+///<summary>A process that does nothing but hold the handles that <see cref="ProcessHandleTable.Add"/> gives it, until the user signs out.</summary>
 ///<remarks>
 ///<para>Without it, Windows would destroy each hesk when the last process that uses it ends, and the next borrower would have to create a new one.</para>
 ///<para>It is a command prompt that waits for input that never comes, in a console without a window. Both programs come with Windows and take about 10 MB together.</para>

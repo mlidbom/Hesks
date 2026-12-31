@@ -2,11 +2,11 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Windows.Processes;
 
-///<summary>The handles that a process has open, such as the <see cref="HandleHolder"/>'s. A handle in it is identified by its value there.</summary>
-///<remarks>A process needs no code of its own for others to give it handles.</remarks>
-sealed partial class ProcessHandles(ProcessIdentity process)
+///<summary>The handle table of a process: the handles that it has open. Each is identified by its value there.</summary>
+///<remarks>A process needs no code of its own for others to add handles to its table.</remarks>
+sealed partial class ProcessHandleTable(ProcessIdentity process)
 {
    const uint CloseSource = 0x1, SameAccess = 0x2;
 

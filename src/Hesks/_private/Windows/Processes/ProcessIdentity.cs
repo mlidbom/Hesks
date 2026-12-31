@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Windows.Processes;
 
 ///<summary>A process, told apart from later ones to which Windows gives the same id by when it was created.</summary>
 sealed partial record ProcessIdentity(int Id, long CreationTime)

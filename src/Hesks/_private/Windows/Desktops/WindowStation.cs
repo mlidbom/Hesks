@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Windows.Desktops;
 
 ///<summary>What Windows groups desktops in: <c>WinSta0</c> for a user who has signed in, and others for services.</summary>
 static partial class WindowStation

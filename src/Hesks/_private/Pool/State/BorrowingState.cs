@@ -1,7 +1,8 @@
 using System.Diagnostics;
-using Hesks._private.Windows;
+using Hesks._private.Windows.Jobs;
+using Hesks._private.Windows.Processes;
 
-namespace Hesks._private.PoolState;
+namespace Hesks._private.Pool.State;
 
 ///<summary>One borrowing of a hesk, from when it is borrowed until the borrower is done with it and its programs have ended.</summary>
 sealed class BorrowingState
@@ -15,11 +16,11 @@ sealed class BorrowingState
 
    public List<ProgramJobHandles> Programs { get; set; } = [];
 
-   public bool HasEnded(ProcessHandles holder) => Borrower is not { IsRunning: true } && !Programs.Any(it => it.HasRunningProcesses(holder));
+   public bool HasEnded(ProcessHandleTable holder) => Borrower is not { IsRunning: true } && !Programs.Any(it => it.HasRunningProcesses(holder));
 
-   public Process AddProgram(ProcessHandles holder, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
+   public Process AddProgram(ProcessHandleTable holder, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
    {
-      var borrower = ProgramLifetime == ProgramLifetime.BoundToBorrower ? new ProcessHandles(Borrower!) : null;
+      var borrower = ProgramLifetime == ProgramLifetime.BoundToBorrower ? new ProcessHandleTable(Borrower!) : null;
       RemoveEndedPrograms(holder, borrower, obsoleteHandles);
 
       // One job for all programs of a borrowing would not do. Windows refuses to add a process that is in another job already, unless the two jobs can be nested:
@@ -31,18 +32,18 @@ sealed class BorrowingState
       return process;
    }
 
-   public IReadOnlyList<Job> GetTrackingJobs(ProcessHandles holder) => [.. Programs.Select(it => it.GetTrackingJob(holder))];
+   public IReadOnlyList<Job> GetTrackingJobs(ProcessHandleTable holder) => [.. Programs.Select(it => it.GetTrackingJob(holder))];
 
    public void Release(ObsoleteHandles obsoleteHandles)
    {
-      DiscardLifetimeJobs(Programs, new ProcessHandles(Borrower!), obsoleteHandles);
+      DiscardLifetimeJobs(Programs, new ProcessHandleTable(Borrower!), obsoleteHandles);
       Programs = [.. Programs.Select(it => it with { LifetimeJob = null })];
       Borrower = null;
    }
 
-   public void DiscardTrackingJobs(ProcessHandles holder, ObsoleteHandles obsoleteHandles) => DiscardTrackingJobs(Programs, holder, obsoleteHandles);
+   public void DiscardTrackingJobs(ProcessHandleTable holder, ObsoleteHandles obsoleteHandles) => DiscardTrackingJobs(Programs, holder, obsoleteHandles);
 
-   void RemoveEndedPrograms(ProcessHandles holder, ProcessHandles? borrower, ObsoleteHandles obsoleteHandles)
+   void RemoveEndedPrograms(ProcessHandleTable holder, ProcessHandleTable? borrower, ObsoleteHandles obsoleteHandles)
    {
       var ended = Programs.Where(it => !it.HasRunningProcesses(holder)).ToList();
       DiscardTrackingJobs(ended, holder, obsoleteHandles);
@@ -50,12 +51,12 @@ sealed class BorrowingState
       Programs = [.. Programs.Except(ended)];
    }
 
-   static void DiscardTrackingJobs(IEnumerable<ProgramJobHandles> programs, ProcessHandles holder, ObsoleteHandles obsoleteHandles)
+   static void DiscardTrackingJobs(IEnumerable<ProgramJobHandles> programs, ProcessHandleTable holder, ObsoleteHandles obsoleteHandles)
    {
       foreach(var program in programs) obsoleteHandles.Add(holder, program.TrackingJob);
    }
 
-   static void DiscardLifetimeJobs(IEnumerable<ProgramJobHandles> programs, ProcessHandles borrower, ObsoleteHandles obsoleteHandles)
+   static void DiscardLifetimeJobs(IEnumerable<ProgramJobHandles> programs, ProcessHandleTable borrower, ObsoleteHandles obsoleteHandles)
    {
       foreach(var program in programs)
          if(program.LifetimeJob is {} lifetimeJob)

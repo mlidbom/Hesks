@@ -1,7 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using Hesks._private.Windows.Jobs;
 
-namespace Hesks._private.Windows.ProcessCreation;
+namespace Hesks._private.Windows.Processes.Creation;
 
 ///<summary>The attributes that a process is created with: the only handles that it inherits, and the jobs that it is in.</summary>
 sealed unsafe partial class ProcessAttributes : IDisposable

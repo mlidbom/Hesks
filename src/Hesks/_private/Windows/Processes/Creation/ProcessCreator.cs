@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Hesks._private.Windows.Desktops;
+using Hesks._private.Windows.Jobs;
 
-namespace Hesks._private.Windows.ProcessCreation;
+namespace Hesks._private.Windows.Processes.Creation;
 
 ///<summary>Starts a process on another desktop than that of this process, which <see cref="Process.Start(ProcessStartInfo)"/> can't.</summary>
 ///<remarks>.NET prepares the command line, the environment and the redirected streams. Only the creation of the process itself is done here, with the same flags that .NET uses.</remarks>

@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using Compze.Threading;
-using Hesks._private.Windows;
-using Hesks._private.Windows.ProcessCreation;
+using Hesks._private.Pool;
+using Hesks._private.Windows.Desktops;
+using Hesks._private.Windows.Jobs;
+using Hesks._private.Windows.Processes.Creation;
 
 namespace Hesks._private;
 

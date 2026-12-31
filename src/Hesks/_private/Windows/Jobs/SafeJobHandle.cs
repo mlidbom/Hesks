@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace Hesks._private.Windows;
+namespace Hesks._private.Windows.Jobs;
 
 sealed partial class SafeJobHandle() : SafeHandleZeroOrMinusOneIsInvalid(ownsHandle: true)
 {
