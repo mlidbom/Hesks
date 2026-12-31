@@ -31,8 +31,8 @@ sealed class HeskPoolState
       return borrowing.AddProgram(new ProcessHandles(Holder!), obsoleteHandles, startInJobs);
    }
 
-   public IReadOnlyList<Job> GetTrackingJobs(Guid borrowingId) =>
-      FindBorrowing(borrowingId) is {} borrowing ? borrowing.GetTrackingJobs(new ProcessHandles(Holder!)) : [];
+   public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) =>
+      FindRunningHolder() is {} holder && FindBorrowing(borrowingId) is {} borrowing ? borrowing.GetTrackingJobs(holder) : null;
 
    public void Release(Guid borrowingId, ObsoleteHandles obsoleteHandles) => FindBorrowing(borrowingId)?.Release(obsoleteHandles);
 

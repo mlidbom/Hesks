@@ -50,8 +50,8 @@ sealed class HeskPool
    public Process AddProgram(string heskName, Guid borrowingId, Func<IReadOnlyList<Job>, Process> startInJobs) =>
       Update((it, obsoleteHandles) => it.AddProgram(heskName, borrowingId, obsoleteHandles, startInJobs));
 
-   ///<summary>The jobs of all programs of the borrowing. None if it has ended.</summary>
-   public IReadOnlyList<Job> GetTrackingJobs(Guid borrowingId) => _state.Read(it => it.GetTrackingJobs(borrowingId));
+   ///<summary>The jobs of all programs of the borrowing, or null if the hesk has been borrowed again since, or the <see cref="HandleHolder"/> has ended.</summary>
+   public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) => _state.Read(it => it.FindTrackingJobs(borrowingId));
 
    public void Release(Guid borrowingId) => Update((it, obsoleteHandles) =>
    {

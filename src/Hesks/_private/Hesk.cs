@@ -62,7 +62,7 @@ sealed class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId, ProgramLifet
       try
       {
          if(lifetimeToApplyOnDispose is ProgramLifetime.BoundToBorrower) TerminateAllPrograms();
-         if(lifetimeToApplyOnDispose is not null) pool.Release(borrowingId);
+         if(IsBorrower) pool.Release(borrowingId);
       }
       finally
       {
@@ -73,10 +73,15 @@ sealed class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId, ProgramLifet
    void TerminateAllPrograms()
    {
       var deadline = DateTime.UtcNow + ProgramExitTimeout;
-      foreach(var programs in pool.GetTrackingJobs(borrowingId))
+      foreach(var programs in pool.FindTrackingJobs(borrowingId) ?? GetNoneIfReleased())
          using(programs)
             programs.TerminateAndWait(deadline);
    }
+
+   // The hesk can't be released while this process borrows it, so its programs are lost, not ended.
+   IReadOnlyList<Job> GetNoneIfReleased() => IsBorrower ? throw new HeskNotBorrowedException(Name) : [];
+
+   bool IsBorrower => lifetimeToApplyOnDispose is not null;
 
    public override string ToString() => Name;
 }
