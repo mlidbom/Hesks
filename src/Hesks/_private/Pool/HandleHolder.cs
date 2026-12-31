@@ -1,6 +1,5 @@
-using System.Globalization;
-using System.Management;
 using Hesks._private.Windows.Processes;
+using Hesks._private.Windows.Processes.Creation;
 
 namespace Hesks._private.Pool;
 
@@ -11,34 +10,17 @@ namespace Hesks._private.Pool;
 ///</remarks>
 static class HandleHolder
 {
-   const ushort Hidden = 0;
-
    public static ProcessIdentity Start()
    {
-      using var processes = new ManagementClass("Win32_Process");
-      using var startupClass = new ManagementClass("Win32_ProcessStartup");
-      using var startup = startupClass.CreateInstance();
-      startup["ShowWindow"] = Hidden;
-      using var arguments = processes.GetMethodParameters("Create");
-      arguments["CommandLine"] = HolderCommandLine;
-      arguments["CurrentDirectory"] = Environment.SystemDirectory;
-      arguments["ProcessStartupInformation"] = startup;
-
-      // hack: A process that this one starts can't be relied on to outlive it. A test runner or a saigent's harness often runs programs in a job that ends all of them, and refuses to let any leave.
-      // Windows Management Instrumentation starts the process for us, outside that job. That it does so isn't documented.
-      using var result = processes.InvokeMethod("Create", arguments, options: null);
-
-      var error = Convert.ToUInt32(result["ReturnValue"], CultureInfo.InvariantCulture);
-      if(error != 0) throw new InvalidOperationException($"Windows Management Instrumentation could not start the process that holds hesks open. Win32_Process.Create returned {error}. Command line: {HolderCommandLine}");
-      var id = Convert.ToInt32(result["ProcessId"], CultureInfo.InvariantCulture);
-      return ProcessIdentity.FindRunning(id) ?? throw new InvalidOperationException($"The process that is to hold hesks open, {id}, exited as it started. Command line: {HolderCommandLine}");
+      var id = WmiProcessCreator.StartHidden(CommandLine);
+      return ProcessIdentity.FindRunning(id) ?? throw new InvalidOperationException($"The process that is to hold hesks open, {id}, exited as it started. Command line: {CommandLine}");
    }
 
    // hack: conhost.exe's --headless isn't documented. It gives a console program a console without a window. Without one, cmd.exe would exit, and with an ordinary one, the user would see it.
-   static string HolderCommandLine =>
+   static string CommandLine =>
       $"""
-       "{SystemProgram("conhost.exe")}" --headless "{SystemProgram("cmd.exe")}" /d /q /k rem Holds hidden desktops open, so that they can be reused. See https://github.com/mlidbom/Hesks
+       "{GetSystemProgramPath("conhost.exe")}" --headless "{GetSystemProgramPath("cmd.exe")}" /d /q /k rem Holds hidden desktops open, so that they can be reused. See https://github.com/mlidbom/Hesks
        """;
 
-   static string SystemProgram(string fileName) => Path.Combine(Environment.SystemDirectory, fileName);
+   static string GetSystemProgramPath(string fileName) => Path.Combine(Environment.SystemDirectory, fileName);
 }

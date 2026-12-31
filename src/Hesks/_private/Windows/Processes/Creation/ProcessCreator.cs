@@ -42,7 +42,7 @@ static unsafe partial class ProcessCreator
                               Size = (uint)sizeof(StartupInfo),
                               Desktop = desktopName,
                               Flags = UseShowWindow | (attributes.HasInheritedHandles ? UseStandardHandles : 0),
-                              ShowWindow = GetShowWindow(startInfo.WindowStyle),
+                              ShowWindow = GetShowWindowCommand(startInfo.WindowStyle),
                               StandardInput = arguments.StandardInput,
                               StandardOutput = arguments.StandardOutput,
                               StandardError = arguments.StandardError,
@@ -62,12 +62,12 @@ static unsafe partial class ProcessCreator
       | (arguments.ProcessStartInfo.CreateNewProcessGroup ? CreateNewProcessGroup : 0)
       | (arguments.ProcessStartInfo.StartDetached ? DetachedProcess : 0);
 
-   static ushort GetShowWindow(ProcessWindowStyle style) => style switch
+   static ShowWindowCommand GetShowWindowCommand(ProcessWindowStyle style) => style switch
    {
-      ProcessWindowStyle.Hidden    => 0,
-      ProcessWindowStyle.Minimized => 2,
-      ProcessWindowStyle.Maximized => 3,
-      _                            => 1
+      ProcessWindowStyle.Hidden    => ShowWindowCommand.Hide,
+      ProcessWindowStyle.Minimized => ShowWindowCommand.ShowMinimized,
+      ProcessWindowStyle.Maximized => ShowWindowCommand.ShowMaximized,
+      _                            => ShowWindowCommand.ShowNormal
    };
 
    static Win32Exception CreateException(int error, ProcessStartInfo startInfo, Desktop desktop)
@@ -85,7 +85,7 @@ static unsafe partial class ProcessCreator
       readonly nint _title;
       readonly uint _x, _y, _width, _height, _columns, _rows, _fill;
       public uint Flags;
-      public ushort ShowWindow;
+      public ShowWindowCommand ShowWindow;
       readonly ushort _reservedSize;
       readonly nint _reservedBytes;
       public nint StandardInput, StandardOutput, StandardError;
