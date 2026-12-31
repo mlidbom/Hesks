@@ -64,6 +64,7 @@ It throws a `HeskNotBorrowedException` if the program has exited, or isn't on a 
 - **Real mouse and keyboard input can't reach a hesk.** Windows gives it to the desktop that is shown. Post messages to the windows instead, or use UI Automation, from `IHesk.Run`.
 - **A program that something else starts for your program isn't on the hesk,** such as one started by Windows' task scheduler, or by a program that is running already.
 - **Programs on a hesk can't leave the job objects that they are in.** Windows refuses to start a process with `CREATE_BREAKAWAY_FROM_JOB` there.
+- **Programs on different hesks can still share a process,** if they reuse one that is running. Programs with a WebView2 web view share a browser process when they have the same data folder, and that process is on the hesk of the program that started first. The web view of the other one can then fail, and ending all programs on the first hesk ends the browser process for both. Give each program a data folder of its own, such as with the environment variable `WEBVIEW2_USER_DATA_FOLDER`.
 - **A build on a hesk can keep it borrowed.** With .NET's default settings, `dotnet build` leaves an MSBuild server running for later builds. `IHesk.EndAllPrograms` ends it, but another build may be using it by then. Set the environment variable `MSBUILDDISABLENODEREUSE` to `1` to have no such server.
 - **Programs that run as administrator don't share hesks with those that don't.**
 
