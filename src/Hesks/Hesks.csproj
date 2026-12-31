@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+      <Version>0.1.0-alpha</Version>
+      <Description>Lends your program a hesk, a hidden desktop of Windows, to start other programs on. Their windows neither cover the user's nor take the focus. Hesks are reused, and released automatically once the programs on them have ended.</Description>
+      <GenerateDocumentationFile>true</GenerateDocumentationFile>
+      <Authors>Lidbom Solutions AB</Authors>
+      <Copyright>Copyright (c) Lidbom Solutions AB. All rights reserved.</Copyright>
+      <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+      <PackageProjectUrl>https://github.com/mlidbom/Hesks</PackageProjectUrl>
+      <RepositoryUrl>https://github.com/mlidbom/Hesks.git</RepositoryUrl>
+      <RepositoryType>git</RepositoryType>
+      <PackageReadmeFile>README.md</PackageReadmeFile>
+      <PackageTags>windows;desktop;hidden;testing;gui</PackageTags>
+      <PublishRepositoryUrl>true</PublishRepositoryUrl>
+      <EmbedUntrackedSources>true</EmbedUntrackedSources>
+      <DebugType>embedded</DebugType>
+   </PropertyGroup>
+   <ItemGroup>
+      <None Include="../../README.md" Pack="true" PackagePath="" />
+   </ItemGroup>
+   <ItemGroup>
+      <PackageReference Include="Compze.Threading.Interprocess" />
+      <PackageReference Include="System.Management" />
+   </ItemGroup>
+</Project>

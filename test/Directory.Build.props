@@ -1,0 +1,7 @@
+<Project>
+   <PropertyGroup>
+      <CompzeIsTestCode>true</CompzeIsTestCode>
+      <IsPackable>false</IsPackable>
+   </PropertyGroup>
+   <Import Project="$(MSBuildThisFileDirectory)../Directory.Build.props" />
+</Project>

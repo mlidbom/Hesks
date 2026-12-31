@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <!-- What the specifications start on hesks, and as other borrowers of them. -->
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+   </PropertyGroup>
+   <ItemGroup>
+      <ProjectReference Include="../../src/Hesks/Hesks.csproj" />
+   </ItemGroup>
+</Project>

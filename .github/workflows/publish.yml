@@ -1,0 +1,104 @@
+# Publishes the package Hesks to our own feed, nuget.compze.net, and creates its GitHub release, when a tag such as v0.1.0-alpha is pushed.
+# Push the tag on a commit on main whose CI run has passed. src/Hesks/Hesks.csproj states the version, and CHANGELOG.md has a section for it.
+# Not to nuget.org: hidden desktops look suspicious to antivirus programs, and nuget.org has locked our account over a false positive before.
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "true"
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Require a commit on main whose CI run has passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$GITHUB_SHA isn't on main."
+            exit 1
+          fi
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --json conclusion --jq '[.[] | select(.conclusion == "success")] | length')
+          if [ "$passed" -eq 0 ]; then
+            echo "::error::No CI run of $GITHUB_SHA has passed. Once one has, rerun this."
+            exit 1
+          fi
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Pack
+        run: dotnet pack src/Hesks/Hesks.csproj --configuration Release --output packages
+
+      - name: Require the version of the tag, and take its section of the changelog
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if [ ! -f "packages/Hesks.$version.nupkg" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, but the package is $(ls packages)."
+            exit 1
+          fi
+          awk -v heading="## $version" '$0 == heading { inside = 1; next } /^## / { inside = 0 } inside' CHANGELOG.md > release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no section '## $version'."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packages/*.nupkg
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+
+  shared-feed:
+    needs: pack
+    uses: mlidbom/nuget-feed/.github/workflows/publish.yml@1cb9ce40f2f24cf4eadf667a9ab8e50b4852a2b6
+    with:
+      artifact: packages
+    secrets:
+      feed-key: ${{ secrets.NUGET_FEED_KEY }}
+
+  github-release:
+    needs: shared-feed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          prerelease=$([[ "$version" == *-* ]] && echo --prerelease || true)
+          gh release create "$GITHUB_REF_NAME" release/*.nupkg --repo "$GITHUB_REPOSITORY" --verify-tag --title "$version" --notes-file release/release-notes.md $prerelease

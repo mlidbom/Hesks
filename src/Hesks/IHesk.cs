@@ -1,0 +1,64 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using Hesks._private;
+
+namespace Hesks;
+
+///<summary>A hesk: a hidden desktop of Windows, borrowed to start programs on.<br/>
+/// It is never shown, so the windows of those programs neither cover the user's nor take the focus.</summary>
+///<remarks>
+///<para>Not a virtual desktop, which the user can switch to.</para>
+///<para>Hesks are reused. Each desktop that Windows creates slows the user's screen a little until Windows' window manager restarts,<br/>
+/// also after the desktop is closed. So a hesk that is released stays open for the next borrower, until the user signs out.</para>
+///<para>A hesk is released once both of these are true:<br/>
+/// - Its borrower has disposed the <see cref="IHesk"/>, or has exited or crashed.<br/>
+/// - The programs on it have ended: those started with <see cref="Start"/> or added with <see cref="Add"/>, and all that they started.</para>
+///</remarks>
+public interface IHesk : IDisposable
+{
+   ///<summary>Borrows a hesk that nobody else has borrowed, or creates one if there is none.</summary>
+   ///<param name="programLifetime">What happens to the programs on it when this process is done with it.</param>
+   public static IHesk Borrow(ProgramLifetime programLifetime) => HeskPool.Current.Borrow(programLifetime);
+
+   ///<summary>Opens a hesk that is borrowed already, such as by an earlier command that started a program on it.</summary>
+   ///<remarks>Disposing the <see cref="IHesk"/> that this returns neither ends programs nor releases the hesk.</remarks>
+   ///<param name="name">The <see cref="Name"/> of the hesk.</param>
+   ///<exception cref="HeskNotBorrowedException">Nobody has borrowed a hesk with that name.</exception>
+   public static IHesk Open(string name) => HeskPool.Current.Open(name);
+
+   ///<summary>The name of the desktop in Windows, such as <c>Hesks.1</c>. Other tools can find the desktop by it.</summary>
+   ///<remarks>The next borrower gets the same desktop, with the same name.</remarks>
+   string Name { get; }
+
+   ///<summary>Starts a program on the hesk, as <see cref="Process.Start(ProcessStartInfo)"/> starts one on the desktop of this process.</summary>
+   ///<remarks>
+   ///<para>What the program itself starts is on the hesk too, unless something else starts it for the program, such as Windows' task scheduler.</para>
+   ///<para>The program inherits no handles but its standard input, output and error.</para>
+   ///</remarks>
+   ///<exception cref="HeskNotBorrowedException">The hesk was released after it was opened with <see cref="Open"/>.</exception>
+   ///<exception cref="Win32Exception">Windows could not start the program.</exception>
+   ///<exception cref="NotSupportedException"><paramref name="startInfo"/> uses <see cref="ProcessStartInfo.UserName"/>, <see cref="ProcessStartInfo.StartSuspended"/>,<br/>
+   /// <see cref="ProcessStartInfo.InheritedHandles"/> or <see cref="ProcessStartInfo.KillOnParentExit"/>. The <see cref="ProgramLifetime"/> replaces the last.</exception>
+   ///<exception cref="InvalidOperationException"><paramref name="startInfo"/> uses <see cref="ProcessStartInfo.UseShellExecute"/>.</exception>
+   Process Start(ProcessStartInfo startInfo);
+
+   ///<summary>Makes a program that other code has started one of the programs on this hesk, so that it is ended with them, and the hesk isn't released before it has ended.</summary>
+   ///<remarks>
+   ///<para>It doesn't move the program: the other code must start it on the desktop with the <see cref="Name"/> of this hesk.</para>
+   ///<para>What the program started before it was added isn't included. What it starts afterwards is.</para>
+   ///<para>Does nothing if the program has ended already.</para>
+   ///</remarks>
+   ///<exception cref="HeskNotBorrowedException">The hesk was released after it was opened with <see cref="Open"/>.</exception>
+   void Add(Process process);
+
+   ///<summary>Ends the programs on the hesk, and returns once they have ended.</summary>
+   ///<exception cref="TimeoutException">A program has not ended within 30 seconds.</exception>
+   void EndAllPrograms();
+
+   ///<summary>Runs <paramref name="work"/> on a new thread on the hesk, and returns what it returns, or throws what it throws.</summary>
+   ///<remarks>Windows lets only a thread that is on the same desktop as a window send messages to it, or find it with <c>EnumWindows</c>.</remarks>
+   T Run<T>(Func<T> work);
+
+   ///<inheritdoc cref="Run{T}"/>
+   void Run(Action work);
+}
