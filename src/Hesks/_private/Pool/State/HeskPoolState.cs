@@ -13,32 +13,39 @@ sealed class HeskPoolState
 
    public List<HeskState> Hesks { get; set; } = [];
 
-   public HeskState Borrow(string poolName, ProgramLifetime programLifetime, ObsoleteHandles obsoleteHandles)
+   public BorrowingReference Borrow(string poolName, ProgramLifetime programLifetime, ObsoleteHandles obsoleteHandles)
    {
       var holderHandles = FindHolderHandles() ?? StartNewHolder();
       var hesk = Hesks.FirstOrDefault(it => it.IsFree(holderHandles)) ?? CreateHesk(poolName, holderHandles);
-      hesk.Borrow(programLifetime, holderHandles, obsoleteHandles);
-      return hesk;
+      return CreateReference(hesk.Name, hesk.Borrow(programLifetime, holderHandles, obsoleteHandles));
    }
 
-   public BorrowingState GetBorrowing(string heskName) => FindOngoingBorrowing(heskName) ?? throw new HeskNotBorrowedException(heskName);
+   public BorrowingReference GetBorrowing(string heskName) =>
+      FindHolderHandles() is {} holderHandles && Hesks.SingleOrDefault(it => it.Name == heskName)?.FindOngoingBorrowing(holderHandles) is {} borrowing
+         ? CreateReference(heskName, borrowing)
+         : throw HeskNotBorrowedException.ForReleasedHesk(heskName);
 
-   public Process AddProgram(string heskName, Guid borrowingId, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
+   public Process AddProgram(BorrowingReference reference, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
    {
-      var borrowing = GetBorrowing(heskName);
-      return (borrowing.Id == borrowingId ? borrowing.AddProgramUnlessBorrowerEnded(new ProcessHandleTable(Holder!), obsoleteHandles, startInJobs) : null)
-          ?? throw new HeskNotBorrowedException(heskName);
+      var holderHandles = GetHolderHandles(reference);
+      return (FindBorrowing(reference) is {} borrowing && !borrowing.HasEnded(holderHandles) ? borrowing.AddProgramUnlessBorrowerEnded(holderHandles, obsoleteHandles, startInJobs) : null)
+          ?? throw HeskNotBorrowedException.ForReleasedHesk(reference.HeskName);
    }
 
-   public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) =>
-      FindHolderHandles() is {} holderHandles ? FindBorrowing(borrowingId)?.GetTrackingJobs(holderHandles) : null;
+   public IReadOnlyList<Job> GetTrackingJobs(BorrowingReference reference)
+   {
+      var holderHandles = GetHolderHandles(reference);
+      return FindBorrowing(reference)?.GetTrackingJobs(holderHandles) ?? [];
+   }
 
-   public void Release(Guid borrowingId, ObsoleteHandles obsoleteHandles) => FindBorrowing(borrowingId)?.Release(obsoleteHandles);
+   public void Release(BorrowingReference reference, ObsoleteHandles obsoleteHandles) => FindBorrowing(reference)?.Release(obsoleteHandles);
 
-   BorrowingState? FindOngoingBorrowing(string heskName) =>
-      FindHolderHandles() is {} holderHandles ? Hesks.SingleOrDefault(it => it.Name == heskName)?.FindOngoingBorrowing(holderHandles) : null;
+   BorrowingState? FindBorrowing(BorrowingReference reference) => Hesks.Select(it => it.Borrowing).SingleOrDefault(it => it?.Id == reference.Id);
 
-   BorrowingState? FindBorrowing(Guid id) => Hesks.Select(it => it.Borrowing).SingleOrDefault(it => it?.Id == id);
+   BorrowingReference CreateReference(string heskName, BorrowingState borrowing) => new(heskName, borrowing.Id, Holder!);
+
+   ProcessHandleTable GetHolderHandles(BorrowingReference reference) =>
+      Holder == reference.Holder && FindHolderHandles() is {} holderHandles ? holderHandles : throw HeskNotBorrowedException.ForLostHesk(reference.HeskName);
 
    HeskState CreateHesk(string poolName, ProcessHandleTable holderHandles)
    {

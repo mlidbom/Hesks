@@ -54,7 +54,7 @@ public interface IHesk : IDisposable
 
    ///<summary>Ends the programs on the hesk, and returns once they have ended.</summary>
    ///<exception cref="TimeoutException">A program has not ended within 30 seconds.</exception>
-   ///<exception cref="HeskNotBorrowedException">This process borrowed the hesk, but the process that holds hesks open was ended.</exception>
+   ///<exception cref="HeskNotBorrowedException">The process that holds hesks open was ended, so nothing knows which programs are on the hesk.</exception>
    void EndAllPrograms();
 
    ///<summary>Runs <paramref name="work"/> on a new thread on the hesk, and returns what it returns, or throws what it throws.</summary>

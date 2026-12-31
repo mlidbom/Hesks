@@ -33,8 +33,8 @@ sealed class HeskPool
       if(!Enum.IsDefined(programLifetime)) throw new ArgumentOutOfRangeException(nameof(programLifetime), programLifetime, message: null);
       return Update((it, obsoleteHandles) =>
       {
-         var hesk = it.Borrow(_name, programLifetime, obsoleteHandles);
-         return new BorrowedHesk(this, Desktop.Open(hesk.Name), hesk.Borrowing!.Id, programLifetime);
+         var borrowing = it.Borrow(_name, programLifetime, obsoleteHandles);
+         return new BorrowedHesk(this, Desktop.Open(borrowing.HeskName), borrowing, programLifetime);
       });
    }
 
@@ -44,18 +44,18 @@ sealed class HeskPool
       return _state.Read(it =>
       {
          var borrowing = it.GetBorrowing(name);
-         return new OpenedHesk(this, Desktop.Open(name), borrowing.Id);
+         return new OpenedHesk(this, Desktop.Open(name), borrowing);
       });
    }
 
    ///<summary>Adds the program that <paramref name="startInJobs"/> puts in the jobs that it is called with to the borrowing.</summary>
-   public Process AddProgram(string heskName, Guid borrowingId, Func<IReadOnlyList<Job>, Process> startInJobs) =>
-      Update((it, obsoleteHandles) => it.AddProgram(heskName, borrowingId, obsoleteHandles, startInJobs));
+   public Process AddProgram(BorrowingReference borrowing, Func<IReadOnlyList<Job>, Process> startInJobs) =>
+      Update((it, obsoleteHandles) => it.AddProgram(borrowing, obsoleteHandles, startInJobs));
 
-   ///<summary>The jobs of all programs of the borrowing, or null if the hesk has been borrowed again since, or the <see cref="HandleHolder"/> has ended.</summary>
-   public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) => _state.Read(it => it.FindTrackingJobs(borrowingId));
+   ///<summary>The jobs of all programs of the borrowing. None if the hesk has been borrowed again since, because it was released then.</summary>
+   public IReadOnlyList<Job> GetTrackingJobs(BorrowingReference borrowing) => _state.Read(it => it.GetTrackingJobs(borrowing));
 
-   public void Release(Guid borrowingId) => Update((it, obsoleteHandles) => it.Release(borrowingId, obsoleteHandles));
+   public void Release(BorrowingReference borrowing) => Update((it, obsoleteHandles) => it.Release(borrowing, obsoleteHandles));
 
    void Update(Action<HeskPoolState, ObsoleteHandles> update) => Update(update.ToFunc());
 

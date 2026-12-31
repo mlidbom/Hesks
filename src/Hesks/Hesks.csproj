@@ -14,6 +14,8 @@
       <PublishRepositoryUrl>true</PublishRepositoryUrl>
       <EmbedUntrackedSources>true</EmbedUntrackedSources>
       <DebugType>embedded</DebugType>
+      <!-- Stack traces then name the source files by their place in the repository, not by where GitHub built the package. -->
+      <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
    </PropertyGroup>
    <ItemGroup>
       <None Include="../../README.md" Pack="true" PackagePath="" />

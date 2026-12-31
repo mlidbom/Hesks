@@ -14,9 +14,9 @@ sealed class HeskState
 
    public BorrowingState? FindOngoingBorrowing(ProcessHandleTable holderHandles) => Borrowing?.HasEnded(holderHandles) is false ? Borrowing : null;
 
-   public void Borrow(ProgramLifetime programLifetime, ProcessHandleTable holderHandles, ObsoleteHandles obsoleteHandles)
+   public BorrowingState Borrow(ProgramLifetime programLifetime, ProcessHandleTable holderHandles, ObsoleteHandles obsoleteHandles)
    {
       Borrowing?.DiscardTrackingJobs(holderHandles, obsoleteHandles);
-      Borrowing = BorrowingState.New(programLifetime);
+      return Borrowing = BorrowingState.New(programLifetime);
    }
 }

@@ -39,6 +39,8 @@ You choose when you borrow the hesk what happens to the programs on it when you 
 
 `IHesk.EndAllPrograms` ends them at any time.
 
+**Start an independent program with `ProcessStartInfo.StartDetached`.** Otherwise, it inherits the standard output of your process, and a shell that reads that output waits until the program has ended too.
+
 ## Using a hesk from several processes
 
 `IHesk.Name` is the name of the desktop in Windows, such as `Hesks.1`. While the hesk is borrowed, another process can open it by that name:
@@ -59,6 +61,7 @@ The next borrower gets the same desktop with the same name. So check that your o
 - **Real mouse and keyboard input can't reach a hesk.** Windows gives it to the desktop that is shown. Post messages to the windows instead, or use UI Automation, from `IHesk.Run`.
 - **A program that something else starts for your program isn't on the hesk,** such as one started by Windows' task scheduler, or by a program that is running already.
 - **Programs on a hesk can't leave the job objects that they are in.** Windows refuses to start a process with `CREATE_BREAKAWAY_FROM_JOB` there.
+- **A build on a hesk can keep it borrowed.** With .NET's default settings, `dotnet build` leaves an MSBuild server running for later builds. `IHesk.EndAllPrograms` ends it, but another build may be using it by then. Set the environment variable `MSBUILDDISABLENODEREUSE` to `1` to have no such server.
 - **Programs that run as administrator don't share hesks with those that don't.**
 
 ## How it works

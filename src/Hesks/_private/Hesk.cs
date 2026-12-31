@@ -9,7 +9,7 @@ using Hesks._private.Windows.Processes.Creation;
 namespace Hesks._private;
 
 ///<summary>What a <see cref="BorrowedHesk"/> and an <see cref="OpenedHesk"/> have in common.</summary>
-abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
+abstract class Hesk(HeskPool pool, Desktop desktop, BorrowingReference borrowing) : IHesk
 {
    static readonly TimeSpan ProgramExitTimeout = TimeSpan.FromSeconds(30);
 
@@ -22,14 +22,14 @@ abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
    {
       ObjectDisposedException.ThrowIf(_isDisposed, this);
       ArgumentNullException.ThrowIfNull(startInfo);
-      return pool.AddProgram(Name, borrowingId, jobs => ProcessCreator.Start(startInfo, desktop, jobs));
+      return pool.AddProgram(borrowing, jobs => ProcessCreator.Start(startInfo, desktop, jobs));
    }
 
    public void Add(Process process)
    {
       ObjectDisposedException.ThrowIf(_isDisposed, this);
       ArgumentNullException.ThrowIfNull(process);
-      pool.AddProgram(Name, borrowingId, jobs =>
+      pool.AddProgram(borrowing, jobs =>
       {
          foreach(var job in jobs) job.AssignUnlessExited(process);
          return process;
@@ -65,12 +65,9 @@ abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
    ///<summary>Does what this process must do with the hesk and the programs on it when it is done with them.</summary>
    protected abstract void EndUse();
 
-   ///<summary>What <see cref="TerminateAllPrograms"/> is to end when the borrowing isn't in the <see cref="HeskPool"/> any more.</summary>
-   protected abstract IReadOnlyList<Job> GetTrackingJobsOfMissingBorrowing();
-
    protected void TerminateAllPrograms()
    {
-      var programs = pool.FindTrackingJobs(borrowingId) ?? GetTrackingJobsOfMissingBorrowing();
+      var programs = pool.GetTrackingJobs(borrowing);
       try
       {
          Job.TerminateAndWait(programs, new Deadline(ProgramExitTimeout));
@@ -81,7 +78,7 @@ abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
       }
    }
 
-   protected void Release() => pool.Release(borrowingId);
+   protected void Release() => pool.Release(borrowing);
 
    public override string ToString() => Name;
 }
