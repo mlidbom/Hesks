@@ -74,7 +74,7 @@ sealed class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId, ProgramLifet
 
    void TerminateAllPrograms()
    {
-      var deadline = DateTime.UtcNow + ProgramExitTimeout;
+      var deadline = new Deadline(ProgramExitTimeout);
       foreach(var programs in pool.FindTrackingJobs(borrowingId) ?? GetNoneIfReleased())
          using(programs)
             programs.TerminateAndWait(deadline);
