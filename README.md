@@ -24,7 +24,7 @@ It isn't a virtual desktop: the user can't switch to it.
 
 ## What it does
 
-- **Lends each borrower a hesk of its own.** If all are taken, it creates another one.
+- **Lends each borrower a hesk of its own.** If all are borrowed, it creates another one.
 - **Releases a hesk automatically,** once its borrower is done with it and the programs on it have ended. That works also when the borrower crashes, or a program is left running.
 - **Reuses hesks,** also in later runs of your program and in other programs. Each desktop that Windows creates slows down the screen a little until Windows' window manager restarts, even after the desktop is closed. So hesks stay open until the user signs out.
 

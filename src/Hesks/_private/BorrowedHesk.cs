@@ -9,6 +9,7 @@ sealed class BorrowedHesk(HeskPool pool, Desktop desktop, Guid borrowingId, Prog
 {
    protected override void EndUse()
    {
+      //review: If this throws a TimeoutException, the hesk isn't released, so it stays borrowed until this process exits.
       if(programLifetime == ProgramLifetime.BoundToBorrower) TerminateAllPrograms();
       Release();
    }

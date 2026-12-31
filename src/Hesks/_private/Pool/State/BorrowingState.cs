@@ -26,6 +26,9 @@ sealed class BorrowingState
       RemoveEndedPrograms(holderHandles, obsoleteHandles);
       using var jobs = new ProgramJobs(ProgramLifetime);
       var process = startInJobs(jobs.All);
+      //bug: The borrowing is ongoing until its programs have ended, also when its borrower has crashed. If the borrower has, and the programs are bound to it, AddTo throws a Win32Exception or an
+      //   InvalidOperationException, where IHesk.Start and IHesk.Add promise a HeskNotBorrowedException. It also leaves the handle to the tracking job open in the HandleHolder. Seen in 15 of 15 runs in which
+      //   another process started programs through IHesk.Open while the borrower was killed. Refuse to add a program that is bound to a borrower that doesn't run, before starting it.
       Programs.Add(jobs.AddTo(holderHandles, Borrower));
       return process;
    }

@@ -69,6 +69,7 @@ abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
 
    protected void TerminateAllPrograms()
    {
+      //review: Terminates each program only once the one before it has ended. If one doesn't end in time, those after it are left running. Terminating all before waiting for any would avoid that.
       var deadline = new Deadline(ProgramExitTimeout);
       foreach(var program in pool.FindTrackingJobs(borrowingId) ?? GetTrackingJobsOfMissingBorrowing())
          using(program)
