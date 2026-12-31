@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Compze;
 using Compze.Threading;
 using Hesks._private.Pool;
 using Hesks._private.Windows.Desktops;
@@ -7,8 +8,8 @@ using Hesks._private.Windows.Processes.Creation;
 
 namespace Hesks._private;
 
-///<summary>A hesk that this process has borrowed, or has opened while somebody else has borrowed it.</summary>
-sealed class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId, ProgramLifetime? lifetimeToApplyOnDispose) : IHesk
+///<summary>What a <see cref="BorrowedHesk"/> and an <see cref="OpenedHesk"/> have in common.</summary>
+abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
 {
    static readonly TimeSpan ProgramExitTimeout = TimeSpan.FromSeconds(30);
 
@@ -51,39 +52,30 @@ sealed class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId, ProgramLifet
    public void Run(Action work)
    {
       ArgumentNullException.ThrowIfNull(work);
-      Run(() =>
-      {
-         work();
-         return true;
-      });
+      Run(work.ToFunc());
    }
 
    public void Dispose() => _disposal.RunIfFirstCall(() =>
    {
       _isDisposed = true;
-      try
-      {
-         if(lifetimeToApplyOnDispose is ProgramLifetime.BoundToBorrower) TerminateAllPrograms();
-         if(IsBorrower) pool.Release(borrowingId);
-      }
-      finally
-      {
-         desktop.Dispose();
-      }
+      using(desktop) EndUse();
    });
 
-   void TerminateAllPrograms()
+   ///<summary>Does what this process must do with the hesk and the programs on it when it is done with them.</summary>
+   protected abstract void EndUse();
+
+   ///<summary>What <see cref="TerminateAllPrograms"/> is to end when the borrowing isn't in the <see cref="HeskPool"/> any more.</summary>
+   protected abstract IReadOnlyList<Job> GetTrackingJobsOfMissingBorrowing();
+
+   protected void TerminateAllPrograms()
    {
       var deadline = new Deadline(ProgramExitTimeout);
-      foreach(var programs in pool.FindTrackingJobs(borrowingId) ?? GetNoneIfReleased())
-         using(programs)
-            programs.TerminateAndWait(deadline);
+      foreach(var program in pool.FindTrackingJobs(borrowingId) ?? GetTrackingJobsOfMissingBorrowing())
+         using(program)
+            program.TerminateAndWait(deadline);
    }
 
-   // The hesk can't be released while this process borrows it, so its programs are lost, not ended.
-   IReadOnlyList<Job> GetNoneIfReleased() => IsBorrower ? throw new HeskNotBorrowedException(Name) : [];
-
-   bool IsBorrower => lifetimeToApplyOnDispose is not null;
+   protected void Release() => pool.Release(borrowingId);
 
    public override string ToString() => Name;
 }

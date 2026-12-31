@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Compze;
 using Compze.Threading;
 using Compze.Threading.Interprocess.ResourceAccess;
 using Hesks._private.Pool.State;
@@ -27,23 +28,23 @@ sealed class HeskPool
       _state = IInterprocessObject.NewGlobal(GetStateFile(name), IInterprocessObjectSerializer.Json<HeskPoolState>(), createDefault: () => new HeskPoolState(), MaxStateBytes);
    }
 
-   public Hesk Borrow(ProgramLifetime programLifetime)
+   public BorrowedHesk Borrow(ProgramLifetime programLifetime)
    {
       if(!Enum.IsDefined(programLifetime)) throw new ArgumentOutOfRangeException(nameof(programLifetime), programLifetime, message: null);
       return Update((it, obsoleteHandles) =>
       {
          var hesk = it.Borrow(_name, programLifetime, obsoleteHandles);
-         return new Hesk(this, Desktop.Open(hesk.Name), hesk.Borrowing!.Id, programLifetime);
+         return new BorrowedHesk(this, Desktop.Open(hesk.Name), hesk.Borrowing!.Id, programLifetime);
       });
    }
 
-   public Hesk Open(string name)
+   public OpenedHesk Open(string name)
    {
       ArgumentException.ThrowIfNullOrEmpty(name);
       return _state.Read(it =>
       {
          var borrowing = it.GetBorrowing(name);
-         return new Hesk(this, Desktop.Open(name), borrowing.Id, lifetimeToApplyOnDispose: null);
+         return new OpenedHesk(this, Desktop.Open(name), borrowing.Id);
       });
    }
 
@@ -54,11 +55,9 @@ sealed class HeskPool
    ///<summary>The jobs of all programs of the borrowing, or null if the hesk has been borrowed again since, or the <see cref="HandleHolder"/> has ended.</summary>
    public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) => _state.Read(it => it.FindTrackingJobs(borrowingId));
 
-   public void Release(Guid borrowingId) => Update((it, obsoleteHandles) =>
-   {
-      it.Release(borrowingId, obsoleteHandles);
-      return true;
-   });
+   public void Release(Guid borrowingId) => Update((it, obsoleteHandles) => it.Release(borrowingId, obsoleteHandles));
+
+   void Update(Action<HeskPoolState, ObsoleteHandles> update) => Update(update.ToFunc());
 
    T Update<T>(Func<HeskPoolState, ObsoleteHandles, T> update)
    {
