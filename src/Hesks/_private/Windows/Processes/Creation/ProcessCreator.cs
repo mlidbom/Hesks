@@ -34,7 +34,7 @@ static unsafe partial class ProcessCreator
    {
       var startInfo = arguments.ProcessStartInfo;
       using var attributes = new ProcessAttributes([arguments.StandardInput, arguments.StandardOutput, arguments.StandardError], jobs);
-      fixed(char* desktopName = desktop.StartupName)
+      fixed(char* desktopName = desktop.QualifiedName)
       fixed(char* workingDirectory = startInfo.WorkingDirectory is "" ? null : startInfo.WorkingDirectory)
       {
          var startupInfo = new StartupInfo

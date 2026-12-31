@@ -17,7 +17,7 @@ sealed partial class ProcessHandleTable(ProcessIdentity process)
       using var current = GetCurrentProcess();
       return DuplicateHandle(current, handle, target, out var added, access: 0, inheritHandle: false, SameAccess)
                 ? added
-                : throw new Win32Exception(Marshal.GetLastPInvokeError(), $"Could not give the process {process.Id} a handle.");
+                : throw new Win32Exception($"Could not give the process {process.Id} a handle.");
    }
 
    ///<summary>A handle of this process to what the handle in the process is a handle to.</summary>
@@ -26,7 +26,7 @@ sealed partial class ProcessHandleTable(ProcessIdentity process)
       using var source = GetProcess();
       using var current = GetCurrentProcess();
       if(!DuplicateHandle(source, (nint)handle, current, out var duplicate, access: 0, inheritHandle: false, SameAccess))
-         throw new Win32Exception(Marshal.GetLastPInvokeError(), $"Could not duplicate a handle of the process {process.Id}.");
+         throw new Win32Exception($"Could not duplicate a handle of the process {process.Id}.");
       var result = new THandle();
       Marshal.InitHandle(result, duplicate);
       return result;
@@ -38,7 +38,7 @@ sealed partial class ProcessHandleTable(ProcessIdentity process)
       using var source = process.FindHandle();
       if(source is null) return;
       if(!DuplicateHandle(source, (nint)handle, targetProcess: 0, target: 0, access: 0, inheritHandle: false, CloseSource))
-         throw new Win32Exception(Marshal.GetLastPInvokeError(), $"Could not close a handle of the process {process.Id}.");
+         throw new Win32Exception($"Could not close a handle of the process {process.Id}.");
    }
 
    SafeProcessHandle GetProcess() => process.FindHandle() ?? throw new InvalidOperationException($"The process {process.Id} has ended.");

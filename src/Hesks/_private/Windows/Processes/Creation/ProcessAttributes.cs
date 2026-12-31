@@ -11,7 +11,7 @@ sealed unsafe partial class ProcessAttributes : IDisposable
    const int MaxAttributes = 2;
    const nint InvalidHandle = -1;
 
-   // Windows reads the values only when it creates the process, so they must stay where they are until then.
+   ///<summary>Windows reads the values only when it creates the process, so they must stay where they are until then.</summary>
    readonly nint* _values;
 
    ///<param name="standardHandles">Each is inheritable, or 0 or -1 if there is none.</param>
@@ -26,7 +26,7 @@ sealed unsafe partial class ProcessAttributes : IDisposable
       InitializeProcThreadAttributeList(null, MaxAttributes, flags: 0, ref size);
       List = NativeMemory.Alloc(size);
       _values = (nint*)NativeMemory.Alloc((nuint)(inheritedHandles.Length + jobHandles.Length), (nuint)sizeof(nint));
-      if(!InitializeProcThreadAttributeList(List, MaxAttributes, flags: 0, ref size)) throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not initialize the attributes of a process.");
+      if(!InitializeProcThreadAttributeList(List, MaxAttributes, flags: 0, ref size)) throw new Win32Exception("Could not initialize the attributes of a process.");
       if(HasInheritedHandles) Add(HandleListAttribute, inheritedHandles, _values);
       Add(JobListAttribute, jobHandles, _values + inheritedHandles.Length);
    }
@@ -39,7 +39,7 @@ sealed unsafe partial class ProcessAttributes : IDisposable
    {
       handles.CopyTo(new Span<nint>(values, handles.Length));
       if(!UpdateProcThreadAttribute(List, flags: 0, attribute, values, (nuint)(handles.Length * sizeof(nint)), previousValue: null, returnSize: null))
-         throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not set an attribute of a process.");
+         throw new Win32Exception("Could not set an attribute of a process.");
    }
 
    public void Dispose()

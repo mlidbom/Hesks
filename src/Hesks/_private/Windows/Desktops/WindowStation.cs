@@ -16,7 +16,7 @@ static partial class WindowStation
       var name = stackalloc char[maxLength];
       return GetUserObjectInformation(GetProcessWindowStation(), Name, name, maxLength * sizeof(char), neededLength: 0)
                 ? new string(name)
-                : throw new Win32Exception(Marshal.GetLastPInvokeError(), "Could not read the name of the window station of this process.");
+                : throw new Win32Exception("Could not read the name of the window station of this process.");
    }
 
    [LibraryImport("user32.dll")]
