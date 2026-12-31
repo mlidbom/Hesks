@@ -10,9 +10,6 @@ namespace Hesks._private.Windows.Processes.Creation;
 ///<remarks>.NET prepares the command line, the environment and the redirected streams. Only the creation of the process itself is done here, with the same flags that .NET uses.</remarks>
 static unsafe partial class ProcessCreator
 {
-   const uint CreateNewProcessGroup = 0x00000200, CreateNoWindow = 0x08000000, CreateUnicodeEnvironment = 0x00000400, DetachedProcess = 0x00000008, ExtendedStartupInfoPresent = 0x00080000;
-   const uint UseShowWindow = 0x001, UseStandardHandles = 0x100;
-
    ///<summary>The process is in the <paramref name="jobs"/> from the moment it exists. Each job is nested in the one before it.</summary>
    public static Process Start(ProcessStartInfo startInfo, Desktop desktop, IReadOnlyList<Job> jobs)
    {
@@ -37,30 +34,34 @@ static unsafe partial class ProcessCreator
       fixed(char* desktopName = desktop.QualifiedName)
       fixed(char* workingDirectory = startInfo.WorkingDirectory is "" ? null : startInfo.WorkingDirectory)
       {
-         var startupInfo = new StartupInfo
+         var startupInfo = new Native.StartupInfo
                            {
-                              Size = (uint)sizeof(StartupInfo),
+                              Size = (uint)sizeof(Native.StartupInfo),
                               Desktop = desktopName,
-                              Flags = UseShowWindow | (attributes.HasInheritedHandles ? UseStandardHandles : 0),
+                              Flags = Native.StartupFlags.UseShowWindow | (attributes.HasInheritedHandles ? Native.StartupFlags.UseStandardHandles : Native.StartupFlags.None),
                               ShowWindow = GetShowWindowCommand(startInfo.WindowStyle),
                               StandardInput = arguments.StandardInput,
                               StandardOutput = arguments.StandardOutput,
                               StandardError = arguments.StandardError,
                               Attributes = attributes.List
                            };
-         if(!CreateProcess(program: null, arguments.Arguments, processAttributes: 0, threadAttributes: 0, attributes.HasInheritedHandles, GetCreationFlags(arguments), arguments.EnvironmentVariables, workingDirectory, &startupInfo, out var created))
+         if(!Native.CreateProcess(program: null, arguments.Arguments, processAttributes: 0, threadAttributes: 0, attributes.HasInheritedHandles, GetCreationFlags(arguments), arguments.EnvironmentVariables, workingDirectory, &startupInfo, out var created))
             throw CreateException(Marshal.GetLastPInvokeError(), startInfo, desktop);
-         CloseHandle(created.Thread);
+         Native.CloseHandle(created.Thread);
          return created.Process;
       }
    }
 
-   static uint GetCreationFlags(WindowsProcessStartArguments arguments) =>
-      ExtendedStartupInfoPresent
-      | (arguments.EnvironmentVariables is null ? 0 : CreateUnicodeEnvironment)
-      | (arguments.ProcessStartInfo.CreateNoWindow ? CreateNoWindow : 0)
-      | (arguments.ProcessStartInfo.CreateNewProcessGroup ? CreateNewProcessGroup : 0)
-      | (arguments.ProcessStartInfo.StartDetached ? DetachedProcess : 0);
+   static Native.CreationFlags GetCreationFlags(WindowsProcessStartArguments arguments)
+   {
+      return Native.CreationFlags.ExtendedStartupInfoPresent
+           | If(arguments.EnvironmentVariables is not null, Native.CreationFlags.CreateUnicodeEnvironment)
+           | If(arguments.ProcessStartInfo.CreateNoWindow, Native.CreationFlags.CreateNoWindow)
+           | If(arguments.ProcessStartInfo.CreateNewProcessGroup, Native.CreationFlags.CreateNewProcessGroup)
+           | If(arguments.ProcessStartInfo.StartDetached, Native.CreationFlags.DetachedProcess);
+
+      static Native.CreationFlags If(bool condition, Native.CreationFlags flag) => condition ? flag : Native.CreationFlags.None;
+   }
 
    static ShowWindowCommand GetShowWindowCommand(ProcessWindowStyle style) => style switch
    {
@@ -75,37 +76,4 @@ static unsafe partial class ProcessCreator
       var workingDirectory = startInfo.WorkingDirectory is "" ? Environment.CurrentDirectory : startInfo.WorkingDirectory;
       return new Win32Exception(error, $"Could not start {startInfo.FileName} on the desktop {desktop.Name} with the working directory {workingDirectory}: {Marshal.GetPInvokeErrorMessage(error)}");
    }
-
-   [StructLayout(LayoutKind.Sequential)]
-   struct StartupInfo
-   {
-      public uint Size;
-      readonly nint _reserved;
-      public char* Desktop;
-      readonly nint _title;
-      readonly uint _x, _y, _width, _height, _columns, _rows, _fill;
-      public uint Flags;
-      public ShowWindowCommand ShowWindow;
-      readonly ushort _reservedSize;
-      readonly nint _reservedBytes;
-      public nint StandardInput, StandardOutput, StandardError;
-      public void* Attributes;
-   }
-
-   [StructLayout(LayoutKind.Sequential)]
-   readonly struct CreatedProcess
-   {
-      public readonly nint Process, Thread;
-      readonly uint _processId, _threadId;
-   }
-
-   [LibraryImport("kernel32.dll", EntryPoint = "CreateProcessW", SetLastError = true)]
-   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-   [return: MarshalAs(UnmanagedType.Bool)]
-   private static partial bool CreateProcess(char* program, char* commandLine, nint processAttributes, nint threadAttributes, [MarshalAs(UnmanagedType.Bool)] bool inheritHandles, uint flags, char* environment, char* workingDirectory, StartupInfo* startupInfo, out CreatedProcess created);
-
-   [LibraryImport("kernel32.dll")]
-   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-   [return: MarshalAs(UnmanagedType.Bool)]
-   private static partial bool CloseHandle(nint handle);
 }
