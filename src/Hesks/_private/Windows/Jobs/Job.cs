@@ -53,15 +53,15 @@ sealed partial class Job : IDisposable
       if(!process.HasExited) throw new Win32Exception(error, $"Could not add the process {process.Id} to a job.");
    }
 
-   ///<summary>Ends the processes, and returns once they have ended, so that the files that they had open are closed.</summary>
-   public void TerminateAndWait(Deadline deadline)
+   ///<summary>Ends the processes in all the jobs, and returns once they have ended, so that the files that they had open are closed.</summary>
+   public static void TerminateAndWait(IReadOnlyList<Job> jobs, Deadline deadline)
    {
-      while(HasRunningProcesses) // Once more if a process was starting another one meanwhile.
+      while(jobs.Any(it => it.HasRunningProcesses)) // Once more if a process was starting another one meanwhile.
       {
-         using var processes = JobProcesses.Open(GetProcessIds());
-         Terminate();
+         if(deadline.HasPassed) throw new TimeoutException("The programs on a hesk have not ended in time.");
+         using var processes = JobProcesses.Open(jobs.SelectMany(it => it.GetProcessIds()));
+         foreach(var job in jobs) job.Terminate();
          processes.WaitForExit(deadline);
-         if(deadline.HasPassed && HasRunningProcesses) throw new TimeoutException("The programs on a hesk have not ended in time.");
       }
    }
 

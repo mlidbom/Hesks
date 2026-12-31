@@ -9,9 +9,14 @@ sealed class BorrowedHesk(HeskPool pool, Desktop desktop, Guid borrowingId, Prog
 {
    protected override void EndUse()
    {
-      //review: If this throws a TimeoutException, the hesk isn't released, so it stays borrowed until this process exits.
-      if(programLifetime == ProgramLifetime.BoundToBorrower) TerminateAllPrograms();
-      Release();
+      try
+      {
+         if(programLifetime == ProgramLifetime.BoundToBorrower) TerminateAllPrograms();
+      }
+      finally
+      {
+         Release(); // Also if a program has not ended in time. The hesk then stays borrowed until it has.
+      }
    }
 
    ///<summary>The hesk can't be released while this process borrows it, so its programs are lost, not ended: the <see cref="HandleHolder"/> has ended.</summary>

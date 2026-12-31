@@ -55,11 +55,12 @@ abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
       Run(work.ToFunc());
    }
 
-   public void Dispose() => _disposal.RunIfFirstCall(() =>
+   public void Dispose()
    {
+      if(!_disposal.IsFirstCall()) return;
       _isDisposed = true;
       using(desktop) EndUse();
-   });
+   }
 
    ///<summary>Does what this process must do with the hesk and the programs on it when it is done with them.</summary>
    protected abstract void EndUse();
@@ -69,11 +70,15 @@ abstract class Hesk(HeskPool pool, Desktop desktop, Guid borrowingId) : IHesk
 
    protected void TerminateAllPrograms()
    {
-      //review: Terminates each program only once the one before it has ended. If one doesn't end in time, those after it are left running. Terminating all before waiting for any would avoid that.
-      var deadline = new Deadline(ProgramExitTimeout);
-      foreach(var program in pool.FindTrackingJobs(borrowingId) ?? GetTrackingJobsOfMissingBorrowing())
-         using(program)
-            program.TerminateAndWait(deadline);
+      var programs = pool.FindTrackingJobs(borrowingId) ?? GetTrackingJobsOfMissingBorrowing();
+      try
+      {
+         Job.TerminateAndWait(programs, new Deadline(ProgramExitTimeout));
+      }
+      finally
+      {
+         foreach(var program in programs) program.Dispose();
+      }
    }
 
    protected void Release() => pool.Release(borrowingId);

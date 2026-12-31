@@ -21,16 +21,28 @@ sealed class BorrowingState
 
    public bool HasEnded(ProcessHandleTable holderHandles) => Borrower is not { IsRunning: true } && Programs.All(it => it.HasEnded(holderHandles));
 
-   public Process AddProgram(ProcessHandleTable holderHandles, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
+   ///<summary>Starts a program, or returns null if programs are bound to the borrower, and that has ended.</summary>
+   public Process? AddProgramUnlessBorrowerEnded(ProcessHandleTable holderHandles, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
    {
       RemoveEndedPrograms(holderHandles, obsoleteHandles);
       using var jobs = new ProgramJobs(ProgramLifetime);
-      var process = startInJobs(jobs.All);
-      //bug: The borrowing is ongoing until its programs have ended, also when its borrower has crashed. If the borrower has, and the programs are bound to it, AddTo throws a Win32Exception or an
-      //   InvalidOperationException, where IHesk.Start and IHesk.Add promise a HeskNotBorrowedException. It also leaves the handle to the tracking job open in the HandleHolder. Seen in 15 of 15 runs in which
-      //   another process started programs through IHesk.Open while the borrower was killed. Refuse to add a program that is bound to a borrower that doesn't run, before starting it.
-      Programs.Add(jobs.AddTo(holderHandles, Borrower));
-      return process;
+
+      // Before the program starts. If the borrower ends from here on, Windows ends the program once this process has closed its own handle to the lifetime job.
+      if(jobs.AddUnlessBorrowerEnded(holderHandles, Borrower) is not {} program) return null;
+      try
+      {
+         var process = startInJobs(jobs.All);
+         Programs.Add(program);
+         return process;
+      }
+      catch
+      {
+         var unusedHandles = new ObsoleteHandles();
+         program.DiscardTrackingJob(holderHandles, unusedHandles);
+         program.DiscardLifetimeJob(Borrower, unusedHandles);
+         unusedHandles.CloseAll();
+         throw;
+      }
    }
 
    public IReadOnlyList<Job> GetTrackingJobs(ProcessHandleTable holderHandles) => [.. Programs.Select(it => it.GetTrackingJob(holderHandles))];

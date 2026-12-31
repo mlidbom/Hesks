@@ -13,6 +13,7 @@ namespace Hesks;
 ///<para>A hesk is released once both of these are true:<br/>
 /// - Its borrower has disposed the <see cref="IHesk"/>, or has exited or crashed.<br/>
 /// - The programs on it have ended: those started with <see cref="Start"/> or added with <see cref="Add"/>, and all that they started.</para>
+///<para>Disposing a hesk that was borrowed with <see cref="ProgramLifetime.BoundToBorrower"/> does as <see cref="EndAllPrograms"/> does, and throws the same exceptions.</para>
 ///</remarks>
 public interface IHesk : IDisposable
 {
@@ -35,7 +36,7 @@ public interface IHesk : IDisposable
    ///<para>What the program itself starts is on the hesk too, unless something else starts it for the program, such as Windows' task scheduler.</para>
    ///<para>The program inherits no handles but its standard input, output and error.</para>
    ///</remarks>
-   ///<exception cref="HeskNotBorrowedException">The hesk was released after it was opened with <see cref="Open"/>.</exception>
+   ///<exception cref="HeskNotBorrowedException">The hesk is no longer borrowed, such as because its borrower has released it since it was opened with <see cref="Open"/>.</exception>
    ///<exception cref="Win32Exception">Windows could not start the program.</exception>
    ///<exception cref="NotSupportedException"><paramref name="startInfo"/> uses <see cref="ProcessStartInfo.UserName"/>, <see cref="ProcessStartInfo.StartSuspended"/>,<br/>
    /// <see cref="ProcessStartInfo.InheritedHandles"/> or <see cref="ProcessStartInfo.KillOnParentExit"/>. The <see cref="ProgramLifetime"/> replaces the last.</exception>
@@ -48,11 +49,12 @@ public interface IHesk : IDisposable
    ///<para>What the program started before it was added isn't included. What it starts afterwards is.</para>
    ///<para>Does nothing if the program has ended already.</para>
    ///</remarks>
-   ///<exception cref="HeskNotBorrowedException">The hesk was released after it was opened with <see cref="Open"/>.</exception>
+   ///<exception cref="HeskNotBorrowedException">The hesk is no longer borrowed, such as because its borrower has released it since it was opened with <see cref="Open"/>.</exception>
    void Add(Process process);
 
    ///<summary>Ends the programs on the hesk, and returns once they have ended.</summary>
    ///<exception cref="TimeoutException">A program has not ended within 30 seconds.</exception>
+   ///<exception cref="HeskNotBorrowedException">This process borrowed the hesk, but the process that holds hesks open was ended.</exception>
    void EndAllPrograms();
 
    ///<summary>Runs <paramref name="work"/> on a new thread on the hesk, and returns what it returns, or throws what it throws.</summary>

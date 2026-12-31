@@ -9,15 +9,22 @@ namespace Hesks._private.Windows.Processes;
 sealed partial class ProcessHandleTable(ProcessIdentity process)
 {
    const uint CloseSource = 0x1, SameAccess = 0x2;
+   const int AccessDenied = 5;
 
    ///<summary>Gives the process a handle of its own to what <paramref name="handle"/> is a handle to, and returns its value there.</summary>
-   public long Add(SafeHandle handle)
+   public long Add(SafeHandle handle) => AddUnlessEnded(handle) ?? throw CreateEndedException();
+
+   ///<summary>Does as <see cref="Add"/>, but returns null if the process has ended.</summary>
+   public long? AddUnlessEnded(SafeHandle handle)
    {
-      using var target = GetProcess();
+      using var target = process.FindHandle();
+      if(target is null) return null;
       using var current = GetCurrentProcess();
-      return DuplicateHandle(current, handle, target, out var added, access: 0, inheritHandle: false, SameAccess)
-                ? added
-                : throw new Win32Exception($"Could not give the process {process.Id} a handle.");
+      if(DuplicateHandle(current, handle, target, out var added, access: 0, inheritHandle: false, SameAccess)) return added;
+      var error = Marshal.GetLastPInvokeError();
+      return error == AccessDenied // The target gives the access that this requires, so Windows refuses only because the process is ending.
+                ? null
+                : throw new Win32Exception(error, $"Could not give the process {process.Id} a handle.");
    }
 
    ///<summary>A handle of this process to what the handle in the process is a handle to.</summary>
@@ -41,7 +48,9 @@ sealed partial class ProcessHandleTable(ProcessIdentity process)
          throw new Win32Exception($"Could not close a handle of the process {process.Id}.");
    }
 
-   SafeProcessHandle GetProcess() => process.FindHandle() ?? throw new InvalidOperationException($"The process {process.Id} has ended.");
+   SafeProcessHandle GetProcess() => process.FindHandle() ?? throw CreateEndedException();
+
+   InvalidOperationException CreateEndedException() => new($"The process {process.Id} has ended.");
 
    static SafeProcessHandle GetCurrentProcess() => new(GetCurrentProcessHandle(), ownsHandle: false);
 

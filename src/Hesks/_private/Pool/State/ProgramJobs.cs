@@ -14,8 +14,14 @@ sealed class ProgramJobs(ProgramLifetime programLifetime) : IDisposable
    ///<summary>Each job is to be nested in the one before it.</summary>
    public IReadOnlyList<Job> All => _lifetimeJob is null ? [_trackingJob] : [_trackingJob, _lifetimeJob];
 
-   public ProgramState AddTo(ProcessHandleTable holderHandles, ProcessIdentity? borrower) =>
-      new(holderHandles.Add(_trackingJob.Handle), _lifetimeJob is null ? null : new ProcessHandleTable(borrower!).Add(_lifetimeJob.Handle));
+   ///<summary>Returns null if the program is to be bound to the <paramref name="borrower"/>, and that has ended.</summary>
+   public ProgramState? AddUnlessBorrowerEnded(ProcessHandleTable holderHandles, ProcessIdentity? borrower)
+   {
+      if(_lifetimeJob is null) return new ProgramState(holderHandles.Add(_trackingJob.Handle), LifetimeJob: null);
+      return borrower is not null && new ProcessHandleTable(borrower).AddUnlessEnded(_lifetimeJob.Handle) is {} lifetimeJob
+                ? new ProgramState(holderHandles.Add(_trackingJob.Handle), lifetimeJob)
+                : null;
+   }
 
    public void Dispose()
    {

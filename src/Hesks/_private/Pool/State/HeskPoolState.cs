@@ -26,8 +26,8 @@ sealed class HeskPoolState
    public Process AddProgram(string heskName, Guid borrowingId, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
    {
       var borrowing = GetBorrowing(heskName);
-      if(borrowing.Id != borrowingId) throw new HeskNotBorrowedException(heskName);
-      return borrowing.AddProgram(new ProcessHandleTable(Holder!), obsoleteHandles, startInJobs);
+      return (borrowing.Id == borrowingId ? borrowing.AddProgramUnlessBorrowerEnded(new ProcessHandleTable(Holder!), obsoleteHandles, startInJobs) : null)
+          ?? throw new HeskNotBorrowedException(heskName);
    }
 
    public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) =>

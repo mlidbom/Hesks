@@ -55,5 +55,16 @@ public class When_a_borrowed_hesk_is_opened_by_its_name : HeskSpecification
       }
    }
 
+   ///<summary>The borrower can end at any moment while a program is being started.</summary>
+   [XF] public void starting_programs_while_the_borrower_crashes_throws_nothing_but_a_HeskNotBorrowedException()
+   {
+      _borrower.Kill();
+      Invoking(() => SpinWait.SpinUntil(() =>
+      {
+         EndWithSpecification(_opened.Start(TestProgram(Commands.Sleep)));
+         return false;
+      }, Timeout)).Must().Throw<HeskNotBorrowedException>();
+   }
+
    [XF] public void with_a_name_that_no_hesk_has_it_throws_a_HeskNotBorrowedException() => Invoking(() => IHesk.Open("no such hesk")).Must().Throw<HeskNotBorrowedException>();
 }
