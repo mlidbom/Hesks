@@ -11,7 +11,7 @@ public class When_a_hesk_is_borrowed : HeskSpecification
 
    public When_a_hesk_is_borrowed() => _hesk = Borrow();
 
-   [XF] public void its_name_is_that_of_a_desktop_other_than_the_one_of_the_borrower() => _hesk.Name.Must().NotBe(WindowsDesktops.GetCurrentThreadsDesktopName());
+   [XF] public void its_name_is_that_of_a_desktop_other_than_the_one_of_the_borrower() => _hesk.Name.Must().NotBe(WindowsDesktops.GetCurrentThreadDesktopName());
    [XF] public void a_desktop_with_its_name_exists() => WindowsDesktops.Exists(_hesk.Name).Must().BeTrue();
    [XF] public void another_that_is_borrowed_meanwhile_is_another_desktop() => Borrow().Name.Must().NotBe(_hesk.Name);
    [XF] public void another_process_borrows_another_one() => StartOtherBorrower(ProgramLifetime.BoundToBorrower).Hesk.Name.Must().NotBe(_hesk.Name);

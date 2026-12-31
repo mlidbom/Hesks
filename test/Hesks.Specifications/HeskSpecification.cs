@@ -64,8 +64,6 @@ public abstract class HeskSpecification : IDisposable
       }
    }
 
-   protected static bool BecomesTrue(Func<bool> condition) => SpinWait.SpinUntil(condition, Timeout);
-
    public void Dispose()
    {
       foreach(var process in _processes)

@@ -65,7 +65,7 @@ public class When_a_program_is_started_on_a_hesk : HeskSpecification
       public that_shows_a_window()
       {
          DisposeWithSpecification(_hesk.Start(TestProgram(Commands.ShowWindow, _title)));
-         BecomesTrue(() => _hesk.Run(() => WindowsDesktops.HasWindow(_title))).Must().BeTrue();
+         SpinWait.SpinUntil(() => _hesk.Run(() => WindowsDesktops.HasWindow(_title)), Timeout).Must().BeTrue();
       }
 
       [XF] public void code_on_the_desktop_of_the_borrower_does_not_find_the_window() => WindowsDesktops.HasWindow(_title).Must().BeFalse();

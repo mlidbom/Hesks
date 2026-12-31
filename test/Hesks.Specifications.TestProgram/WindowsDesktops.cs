@@ -6,7 +6,7 @@ namespace Hesks.Specifications.TestProgram;
 ///<summary>What the specifications ask Windows about desktops, without using Hesks.</summary>
 public static unsafe partial class WindowsDesktops
 {
-   public static string GetCurrentThreadsDesktopName()
+   public static string GetCurrentThreadDesktopName()
    {
       const int nameIndex = 2, maxLength = 256;
       var name = stackalloc char[maxLength];

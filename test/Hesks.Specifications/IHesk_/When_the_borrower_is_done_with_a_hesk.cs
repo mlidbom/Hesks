@@ -11,14 +11,12 @@ public class When_the_borrower_is_done_with_a_hesk : HeskSpecification
    {
       public class whose_programs_are_bound_to_the_borrower : because_it_disposed_it
       {
-         readonly IHesk _hesk;
          readonly Process _program;
 
          public whose_programs_are_bound_to_the_borrower()
          {
-            _hesk = Borrow(ProgramLifetime.BoundToBorrower);
-            _program = DisposeWithSpecification(_hesk.Start(TestProgram(Commands.Sleep)));
-            _hesk.Dispose();
+            using var hesk = Borrow(ProgramLifetime.BoundToBorrower);
+            _program = DisposeWithSpecification(hesk.Start(TestProgram(Commands.Sleep)));
          }
 
          [XF] public void they_have_ended() => _program.HasExited.Must().BeTrue();

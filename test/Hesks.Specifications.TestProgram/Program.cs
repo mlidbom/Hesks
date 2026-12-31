@@ -6,7 +6,7 @@ using Hesks.Specifications.TestProgram;
 switch(args)
 {
    case [Commands.DescribeItself, ..]:
-      Console.WriteLine(JsonSerializer.Serialize(ProgramDescription.OfThisProgram()));
+      Console.WriteLine(JsonSerializer.Serialize(ProgramDescription.GetCurrent()));
       return 0;
 
    case [Commands.Echo]:

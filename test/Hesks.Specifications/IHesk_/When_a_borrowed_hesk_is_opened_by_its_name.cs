@@ -17,7 +17,7 @@ public class When_a_borrowed_hesk_is_opened_by_its_name : HeskSpecification
       _opened = DisposeWithSpecification(IHesk.Open(hesk.Name));
    }
 
-   [XF] public void code_runs_on_the_same_desktop() => _opened.Run(() => WindowsDesktops.GetCurrentThreadsDesktopName()).Must().Be(_opened.Name);
+   [XF] public void code_runs_on_the_same_desktop() => _opened.Run(WindowsDesktops.GetCurrentThreadDesktopName).Must().Be(_opened.Name);
    [XF] public void programs_start_on_the_same_desktop() => RunOn<ProgramDescription>(_opened, TestProgramWithOutput(Commands.DescribeItself)).Desktop.Must().Be(_opened.Name);
 
    [XF] public void ending_all_programs_ends_those_of_the_borrower()

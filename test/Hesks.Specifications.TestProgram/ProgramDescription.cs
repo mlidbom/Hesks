@@ -5,6 +5,6 @@ public sealed record ProgramDescription(string Desktop, IReadOnlyList<string> Ar
 {
    public const string EnvironmentVariableName = "HESKS_SPECIFICATION";
 
-   public static ProgramDescription OfThisProgram() =>
-      new(WindowsDesktops.GetCurrentThreadsDesktopName(), [.. Environment.GetCommandLineArgs().Skip(1)], Environment.CurrentDirectory, Environment.GetEnvironmentVariable(EnvironmentVariableName));
+   public static ProgramDescription GetCurrent() =>
+      new(WindowsDesktops.GetCurrentThreadDesktopName(), [.. Environment.GetCommandLineArgs().Skip(1)], Environment.CurrentDirectory, Environment.GetEnvironmentVariable(EnvironmentVariableName));
 }
