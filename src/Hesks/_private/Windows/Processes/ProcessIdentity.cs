@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using System.Text.Json.Serialization;
 using Microsoft.Win32.SafeHandles;
 
 namespace Hesks._private.Windows.Processes;
@@ -7,11 +8,8 @@ namespace Hesks._private.Windows.Processes;
 ///<summary>A process, told apart from later ones to which Windows gives the same id by when it was created.</summary>
 sealed partial record ProcessIdentity(int Id, long CreationTime)
 {
-   const int InvalidParameter = 87;
-   const int AccessDenied = 5;
-
+   const int AccessDenied = 5, InvalidParameter = 87;
    const uint DuplicateHandleAccess = 0x0040, QueryLimitedInformationAccess = 0x1000, SynchronizeAccess = 0x00100000;
-
    const uint WaitTimeout = 0x102;
 
    public static ProcessIdentity Current { get; } = FindRunning(Environment.ProcessId)!;
@@ -23,6 +21,7 @@ sealed partial record ProcessIdentity(int Id, long CreationTime)
       return process is null ? null : new ProcessIdentity(id, GetCreationTime(process));
    }
 
+   [JsonIgnore] // It is true only now, and reading it opens the process.
    public bool IsRunning
    {
       get
@@ -44,17 +43,26 @@ sealed partial record ProcessIdentity(int Id, long CreationTime)
    static SafeProcessHandle? OpenRunning(int id)
    {
       var process = OpenProcess(DuplicateHandleAccess | QueryLimitedInformationAccess | SynchronizeAccess, inheritHandle: false, id);
-      var error = Marshal.GetLastPInvokeError();
-      if(!process.IsInvalid && WaitForSingleObject(process, milliseconds: 0) == WaitTimeout) return process;
-      var failed = process.IsInvalid;
+      if(process.IsInvalid)
+      {
+         var error = Marshal.GetLastPInvokeError();
+         process.Dispose();
+         return error switch
+         {
+            InvalidParameter => null, // No process has the id.
+            AccessDenied     => null, // Another user's process, to which Windows has given the id since.
+            _                => throw new Win32Exception(error, $"Could not open the process {id}.")
+         };
+      }
+      if(!HasExited(process)) return process;
       process.Dispose();
-      if(!failed || error == InvalidParameter) return null; // It has ended, or no process has the id.
-      if(error == AccessDenied) return null; // Another user's process, to which Windows has given the id since.
-      throw new Win32Exception(error, $"Could not open the process {id}.");
+      return null;
    }
 
+   static bool HasExited(SafeProcessHandle process) => WaitForSingleObject(process, milliseconds: 0) != WaitTimeout;
+
    static long GetCreationTime(SafeProcessHandle process) =>
-      GetProcessTimes(process, out var creationTime, out _, out _, out _) ? creationTime : throw new Win32Exception(Marshal.GetLastPInvokeError());
+      GetProcessTimes(process, out var creationTime, out _, out _, out _) ? creationTime : throw new Win32Exception();
 
    [LibraryImport("kernel32.dll", SetLastError = true)]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
