@@ -10,11 +10,13 @@ sealed class HeskState
    ///<summary>The last borrowing, which may have ended.</summary>
    public BorrowingState? Borrowing { get; set; }
 
-   public bool IsFree(ProcessHandleTable holder) => Borrowing is null || Borrowing.HasEnded(holder);
+   public bool IsFree(ProcessHandleTable holderHandles) => FindOngoingBorrowing(holderHandles) is null;
 
-   public void Borrow(ProgramLifetime programLifetime, ProcessHandleTable holder, ObsoleteHandles obsoleteHandles)
+   public BorrowingState? FindOngoingBorrowing(ProcessHandleTable holderHandles) => Borrowing?.HasEnded(holderHandles) is false ? Borrowing : null;
+
+   public void Borrow(ProgramLifetime programLifetime, ProcessHandleTable holderHandles, ObsoleteHandles obsoleteHandles)
    {
-      Borrowing?.DiscardTrackingJobs(holder, obsoleteHandles);
-      Borrowing = new BorrowingState { Id = Guid.NewGuid(), Borrower = ProcessIdentity.Current, ProgramLifetime = programLifetime };
+      Borrowing?.DiscardTrackingJobs(holderHandles, obsoleteHandles);
+      Borrowing = BorrowingState.New(programLifetime);
    }
 }

@@ -15,16 +15,13 @@ sealed class HeskPoolState
 
    public HeskState Borrow(string poolName, ProgramLifetime programLifetime, ObsoleteHandles obsoleteHandles)
    {
-      var holder = GetOrStartHolder();
-      var hesk = Hesks.FirstOrDefault(it => it.IsFree(holder)) ?? CreateHesk(poolName, holder);
-      hesk.Borrow(programLifetime, holder, obsoleteHandles);
+      var holderHandles = FindHolderHandles() ?? StartNewHolder();
+      var hesk = Hesks.FirstOrDefault(it => it.IsFree(holderHandles)) ?? CreateHesk(poolName, holderHandles);
+      hesk.Borrow(programLifetime, holderHandles, obsoleteHandles);
       return hesk;
    }
 
-   public BorrowingState GetBorrowing(string heskName) =>
-      FindRunningHolder() is {} holder && Hesks.SingleOrDefault(it => it.Name == heskName) is { Borrowing: {} borrowing } hesk && !hesk.IsFree(holder)
-         ? borrowing
-         : throw new HeskNotBorrowedException(heskName);
+   public BorrowingState GetBorrowing(string heskName) => FindOngoingBorrowing(heskName) ?? throw new HeskNotBorrowedException(heskName);
 
    public Process AddProgram(string heskName, Guid borrowingId, ObsoleteHandles obsoleteHandles, Func<IReadOnlyList<Job>, Process> startInJobs)
    {
@@ -34,29 +31,33 @@ sealed class HeskPoolState
    }
 
    public IReadOnlyList<Job>? FindTrackingJobs(Guid borrowingId) =>
-      FindRunningHolder() is {} holder && FindBorrowing(borrowingId) is {} borrowing ? borrowing.GetTrackingJobs(holder) : null;
+      FindHolderHandles() is {} holderHandles ? FindBorrowing(borrowingId)?.GetTrackingJobs(holderHandles) : null;
 
    public void Release(Guid borrowingId, ObsoleteHandles obsoleteHandles) => FindBorrowing(borrowingId)?.Release(obsoleteHandles);
 
+   BorrowingState? FindOngoingBorrowing(string heskName) =>
+      FindHolderHandles() is {} holderHandles ? Hesks.SingleOrDefault(it => it.Name == heskName)?.FindOngoingBorrowing(holderHandles) : null;
+
    BorrowingState? FindBorrowing(Guid id) => Hesks.Select(it => it.Borrowing).SingleOrDefault(it => it?.Id == id);
 
-   HeskState CreateHesk(string poolName, ProcessHandleTable holder)
+   HeskState CreateHesk(string poolName, ProcessHandleTable holderHandles)
    {
       var hesk = new HeskState { Name = GetUnusedDesktopName(poolName) };
       using var desktop = Desktop.Create(hesk.Name);
-      holder.Add(desktop.Handle);
+      holderHandles.Add(desktop.Handle);
       Hesks.Add(hesk);
       return hesk;
    }
 
-   // A desktop can exist without being in Hesks: programs can still run on it after its holder was ended.
+   ///<summary>A desktop can exist without being in <see cref="Hesks"/>: programs can still run on it after its <see cref="Holder"/> was ended.</summary>
    static string GetUnusedDesktopName(string poolName) => Enumerable.Range(1, int.MaxValue).Select(it => $"{poolName}.{it}").First(it => !Desktop.Exists(it));
 
-   ProcessHandleTable? FindRunningHolder() => Holder is { IsRunning: true } ? new ProcessHandleTable(Holder) : null;
+   ///<summary>Returns null if the <see cref="Holder"/> has ended, or was never started.</summary>
+   ProcessHandleTable? FindHolderHandles() => Holder is { IsRunning: true } ? new ProcessHandleTable(Holder) : null;
 
-   ProcessHandleTable GetOrStartHolder()
+   ///<summary>Forgets the hesks of the previous <see cref="Holder"/>, which nothing holds open since it ended.</summary>
+   ProcessHandleTable StartNewHolder()
    {
-      if(FindRunningHolder() is {} running) return running;
       Hesks.Clear();
       Holder = HandleHolder.Start();
       return new ProcessHandleTable(Holder);
